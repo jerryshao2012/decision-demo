@@ -55,24 +55,25 @@
   .navdots button.on { background:var(--bmo-blue); border-color:var(--bmo-blue); transform:scale(1.25); }
   @media (prefers-reduced-motion: no-preference) { .navdots button { transition:transform .2s, background-color .2s, border-color .2s; } }
 
-  /* MediaPipe Hand Gesture Control */
-  .gesture-control { position:fixed; right:var(--pad); bottom:2.6rem; z-index:45; display:grid;
-    width:min(21.5rem, calc(100% - 2 * var(--pad))); grid-template-columns:5.6rem minmax(0, 1fr);
-    grid-template-rows:2rem 1.3rem .9rem; align-items:center; gap:.25rem .6rem;
-    padding:.45rem .6rem; background:var(--white); border:1px solid var(--line); border-radius:10px;
-    box-shadow:0 6px 20px rgba(0,25,40,.08); font-family:var(--font-mono); font-size:var(--micro-size); }
-  .gesture-control button { border:1px solid var(--blue); border-radius:6px; padding:.3rem .55rem; color:var(--blue);
+  /* MediaPipe Hand Gesture Control — compact single-row bar inline with page number */
+  .gesture-control { position:fixed; right:calc(var(--pad) + 4.8rem); bottom:.45rem; z-index:45;
+    display:inline-flex; align-items:center; gap:.55rem; padding:.25rem .55rem;
+    background:var(--white); border:1px solid var(--line); border-radius:999px;
+    box-shadow:0 2px 10px rgba(0,25,40,.06); font-family:var(--font-mono); font-size:var(--micro-size); }
+  .gesture-control button { border:1px solid var(--blue); border-radius:999px; padding:.2rem .6rem; color:var(--blue);
     background:transparent; cursor:pointer; font:inherit; white-space:nowrap; font-weight:600; }
   .gesture-control button:disabled { opacity:.6; cursor:wait; }
   .gesture-control button[aria-pressed="true"] { color:#fff; background:var(--blue); }
   .gesture-control [role="status"]:not(.error) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .gesture-control [role="status"].error { position:absolute; inset:auto 0 calc(100% + .35rem);
     padding:.4rem .55rem; border:1px solid var(--line); border-radius:6px; background:var(--white); color:var(--red); }
-  .gesture-control .gesture-guide { color:var(--muted); grid-column:2; }
-  .gesture-control progress { grid-column:2; width:100%; height:8px; accent-color:var(--blue); }
-  .gesture-preview { visibility:hidden; grid-row:1 / 4; width:5.6rem; height:4.2rem; object-fit:cover; transform:scaleX(-1);
-    border:1px solid var(--line); border-radius:6px; background:#001928; }
-  .gesture-control.camera-on .gesture-preview { visibility:visible; }
+  .gesture-control .gesture-guide { color:var(--muted); white-space:nowrap; }
+  .gesture-control progress { display:none; width:3.8rem; height:6px; accent-color:var(--blue); }
+  .gesture-control.camera-on progress { display:block; }
+  .gesture-preview { display:none; position:absolute; right:0; bottom:calc(100% + .45rem); width:6.5rem; height:4.8rem;
+    object-fit:cover; transform:scaleX(-1); border:1px solid var(--line); border-radius:8px; background:#001928;
+    box-shadow:0 6px 18px rgba(0,25,40,.18); }
+  .gesture-control.camera-on .gesture-preview { display:block; }
 
   /* Speaker notes drawer */
   .drawer { position:fixed; inset:0 0 0 auto; width:min(400px,92vw); background:var(--terminal); color:#dfe9f0;
