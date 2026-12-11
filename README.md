@@ -76,7 +76,7 @@ Measured locally on the same machine (cold single-call timings per process):
 - **Calibration & Confidence:** `VLX-Decide-1.0-2B` produces sharper, higher-confidence predictions on clear-cut cases (e.g., GDPR `severity`: `1.99` / 99.5% Severe vs. Laya's `1.48` 50/50 split; `breach_72h`: `0.93` vs. `0.75`). On the ambiguous `urgency` prompt (no explicit time pressure stated), VLX-Decide conservatively scores `0.55` with low confidence (`0.14`), while Laya scores `1.84` (`0.62` conf) — both safely route to `"review"` under the policy thresholds.
 - **When to choose which:** Use **`laya-mlx`** for ultra-fast, lightweight, text-only decisions on Apple Silicon under 512 tokens. Use **`VLX-Decide-1.0-2B`** when you need stronger reasoning/calibration, long contexts, up to 255 options, or multimodal (image/video/GUI/robotics) grounding.
 
-### Python Example
+### Python Example (`laya_mlx_demo`)
 
 ```python
 import laya_mlx as laya
@@ -101,7 +101,7 @@ print(result["answers"])
 
 > **Tip:** Use `dtype="float32"` for closer agreement with upstream FP32 arithmetic. The source weights themselves are FP16. Question formatting, tokenizer behavior, calibration temperatures, and output schema are preserved.
 
-## Validation & Benchmarks
+## Validation & Benchmarks (`laya-mlx`)
 
 Tested locally on Apple M3 Max, 40-core GPU, 128 GB unified memory, macOS 27.2, Python 3.12.13 and MLX 0.32.2.
 
@@ -112,7 +112,7 @@ Tested locally on Apple M3 Max, 40-core GPU, 128 GB unified memory, macOS 27.2, 
 
 For full performance details and raw timing samples, refer to the [performance report & benchmarks](https://github.com/mizorewww/laya-mlx/blob/main/BENCHMARKS.md).
 
-## Provenance and Limits
+## Provenance and Limits (`laya-mlx`)
 
 - **Source checkpoint:** `convaiinnovations/laya` at `c5d78730f3493e4fe16d61507ef4b78eef7318cf`.
 - **Upstream code:** [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya), commit `6a5819129eb220570792e417e49723d697efd76f`.
@@ -120,6 +120,12 @@ For full performance details and raw timing samples, refer to the [performance r
 - **Port scope:** Independent port. Model quality, calibration, and language/task limitations remain those of the original checkpoint. Questions and options share the context budget with the input state.
 - **Language support:** The typed-decisions checkpoint is specialized for upstream workflows; the multilingual checkpoint is the intended choice for non-English text.
 
+## Provenance and Limits (`VLX-Decide-1.0-2B`)
+
+- **Source checkpoint:** [omlab/VLX-Decide-1.0-2B](https://huggingface.co/omlab/VLX-Decide-1.0-2B) ([om-ai-lab/VLX-Decide](https://github.com/om-ai-lab/VLX-Decide), [arXiv:2612.11416](https://arxiv.org/abs/2612.11416)).
+- **macOS limits:** Official benchmarks (97 ms median latency) target NVIDIA CUDA GPUs with fused `causal_conv1d` and `flash-linear-attention` kernels. On macOS, `vlx_decide_demo` runs via PyTorch MPS (or CPU fallback) using reference PyTorch implementations, which is functionally equivalent but slower.
+
 ## License
 
-Apache-2.0. Original Laya models and code are by Convai Innovations and contributors.
+- **This repository & Laya:** Apache-2.0. Original Laya models and code are by Convai Innovations and contributors.
+- **VLX-Decide-1.0-2B:** [OmAI Model License v1.0](https://huggingface.co/omlab/VLX-Decide-1.0-2B/blob/main/LICENSE) by OmAI Lab.
