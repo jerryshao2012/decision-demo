@@ -4,18 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Decision Demo — Architecture & Benchmark Overview</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230075be'/%3E%3Cpath d='M9 8h8a7 7 0 0 1 0 16H9V8zm4 4v8h4a3 3 0 0 0 0-8h-4z' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230075BE'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ED1C24'/%3E%3Cpath d='M10 20V12l3 4 3-4 3 4 3-4v8h-2.4v-4.2L17 19l-1 1.2L15 19l-2.6-3.2V20z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #f5f6f7; --white: #fefefe;
-    --ink: #001928; --muted: #646c76; --muted-dark: #8b949e;
-    --line: rgba(0,25,40,.15); --soft-line: rgba(0,25,40,.08);
+    color-scheme: light;
+    /* BMO Personal Banking Theme (bmo.com/en-ca/main/personal/) */
+    --bmo-blue: #0075BE; --bmo-blue-dark: #005587; --bmo-blue-soft: color-mix(in oklab, #0075BE 10%, white);
+    --bmo-red: #ED1C24; --bmo-red-soft: color-mix(in oklab, #ED1C24 10%, white);
+    --paper: #F5F6F7; --white: #FFFFFF;
+    --ink: #001928; --muted: #4A5568; --muted-dark: #5A6577;
+    --line: rgba(0,25,40,.18); --soft-line: rgba(0,25,40,.10);
     --terminal: #001928; --terminal-soft: #003552;
-    --blue: #0075be; --blue-bright: #38a5e8; --blue-soft: rgba(0,117,190,.10);
-    --indigo: #4c46e0; --green: #00a87e; --amber: #d99100; --red: #e9425f;
+    --blue: var(--bmo-blue); --blue-bright: #38A5E8; --blue-soft: var(--bmo-blue-soft);
+    --indigo: #005587; --green: #007A5E; --amber: #9A6300; --red: var(--bmo-red);
     --font-display: "Heebo", Arial, sans-serif;
     --font-mono: "IBM Plex Mono", monospace;
     --title-size: clamp(2.1rem, 5.2vw, 4.5rem);
@@ -28,19 +32,33 @@
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { height:100%; overflow-x:hidden; font-family:var(--font-display); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  body { timeline-scope: --deck-scroll; }
+  :focus-visible { outline:2px solid var(--bmo-blue); outline-offset:2px; border-radius:4px; }
 
   /* Chrome */
-  .progress { position:fixed; top:0; left:0; height:3px; background:var(--blue); z-index:50; width:0; transition:width .3s var(--ease); }
+  .progress { position:fixed; top:0; left:0; height:4px; width:100%; z-index:50;
+    background:linear-gradient(90deg, var(--bmo-blue) 0%, var(--bmo-blue) 88%, var(--bmo-red) 100%);
+    transform-origin:0 50%; transform:scaleX(0.1667); }
+  @media (prefers-reduced-motion: no-preference) {
+    .progress { transition:transform .3s var(--ease); }
+    @supports (animation-timeline: scroll()) {
+      @keyframes grow-progress { from { transform:scaleX(0.1667); } to { transform:scaleX(1); } }
+      .progress { transition:none; animation:grow-progress auto linear; animation-timeline:--deck-scroll; }
+    }
+  }
   .topbar { position:fixed; inset:0 0 auto 0; z-index:40; display:flex; justify-content:space-between; align-items:center;
-    padding:.75rem var(--pad) .45rem; font-family:var(--font-mono); font-size:var(--micro-size);
-    letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
-    background:linear-gradient(var(--paper) 68%, transparent); pointer-events:none; }
-  .topbar .pill { background:var(--blue-soft); color:var(--blue); padding:.2rem .55rem; border-radius:999px; font-weight:600; }
-  .counter { position:fixed; right:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted); z-index:40; }
-  .hints { position:fixed; left:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted-dark); z-index:40; }
+    padding:.75rem var(--pad) .5rem; font-family:var(--font-mono); font-size:var(--micro-size);
+    letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+    background:linear-gradient(var(--white) 72%, transparent); border-bottom:1px solid var(--soft-line); pointer-events:none; }
+  .topbar-brand { display:inline-flex; align-items:center; gap:.55rem; color:var(--ink); font-weight:600; }
+  .bmo-dot { width:10px; height:10px; border-radius:50%; background:var(--bmo-red); display:inline-block; flex-shrink:0; }
+  .topbar .pill { background:var(--bmo-blue); color:#fff; padding:.22rem .65rem; border-radius:999px; font-weight:600; }
+  .counter { position:fixed; right:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted); z-index:40; font-weight:600; }
+  .hints { position:fixed; left:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted); z-index:40; }
   .navdots { position:fixed; right:.95rem; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:.5rem; z-index:40; }
-  .navdots button { width:8px; height:8px; border-radius:50%; border:1px solid var(--muted-dark); background:transparent; cursor:pointer; padding:0; transition:all .2s; }
-  .navdots button.on { background:var(--blue); border-color:var(--blue); transform:scale(1.3); }
+  .navdots button { width:10px; height:10px; border-radius:50%; border:1.5px solid var(--muted); background:transparent; cursor:pointer; padding:0; }
+  .navdots button.on { background:var(--bmo-blue); border-color:var(--bmo-blue); transform:scale(1.25); }
+  @media (prefers-reduced-motion: no-preference) { .navdots button { transition:transform .2s, background-color .2s, border-color .2s; } }
 
   /* MediaPipe Hand Gesture Control */
   .gesture-control { position:fixed; right:var(--pad); bottom:2.6rem; z-index:45; display:grid;
@@ -63,8 +81,9 @@
 
   /* Speaker notes drawer */
   .drawer { position:fixed; inset:0 0 0 auto; width:min(400px,92vw); background:var(--terminal); color:#dfe9f0;
-    z-index:60; transform:translateX(102%); transition:transform .35s var(--ease); padding:1.25rem 1.35rem;
+    z-index:60; transform:translateX(102%); padding:1.25rem 1.35rem;
     overflow-y:auto; box-shadow:-12px 0 40px rgba(0,25,40,.35); display:flex; flex-direction:column; gap:.85rem; }
+  @media (prefers-reduced-motion: no-preference) { .drawer { transition:transform .35s var(--ease); } }
   .drawer.open { transform:none; }
   .drawer-header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--terminal-soft); padding-bottom:.65rem; }
   .drawer-header h4 { font-family:var(--font-mono); font-size:var(--small-size); color:var(--blue-bright); }
@@ -73,12 +92,13 @@
   .drawer-body strong { color:#fff; }
 
   /* Slides */
-  main { height:100vh; overflow-y:auto; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
+  main { height:100vh; overflow-y:auto; scroll-snap-type:y mandatory; scroll-timeline:--deck-scroll block; }
+  @media (prefers-reduced-motion: no-preference) { main { scroll-behavior:smooth; } }
   section.slide { min-height:100vh; height:100dvh; scroll-snap-align:start; display:flex; flex-direction:column;
     justify-content:center; padding:calc(var(--pad) + 1.8rem) var(--pad) calc(var(--pad) * 1.1); position:relative; overflow:hidden; }
   .kicker { display:flex; align-items:center; gap:.6rem; font-family:var(--font-mono);
-    font-size:var(--small-size); letter-spacing:.2em; text-transform:uppercase; color:var(--blue); margin-bottom:.6rem; }
-  .kicker::before { content:""; width:2rem; height:2px; background:var(--blue); }
+    font-size:var(--small-size); letter-spacing:.2em; text-transform:uppercase; color:var(--bmo-blue); font-weight:600; margin-bottom:.6rem; }
+  .kicker::before { content:""; width:2rem; height:3px; background:var(--bmo-red); border-radius:2px; }
   h1 { font-size:var(--title-size); font-weight:800; line-height:1.05; letter-spacing:-.025em; margin-bottom:.8rem; }
   h2 { font-size:var(--h2-size); font-weight:700; line-height:1.1; letter-spacing:-.015em; margin-bottom:.85rem; }
   .lead { font-size:var(--body-size); color:var(--muted); max-width:64ch; line-height:1.58; }
@@ -99,12 +119,18 @@
   .b-green { border-top:3px solid var(--green); }
   .b-amber { border-left:3px solid var(--amber); }
 
-  table.t { width:100%; border-collapse:collapse; font-size:var(--small-size); background:var(--white);
-    border:1px solid var(--soft-line); border-radius:10px; overflow:hidden; margin-top:.9rem; box-shadow:0 4px 16px rgba(0,25,40,.03); }
+  .table-wrapper { overflow:auto; max-inline-size:100%; container-type:inline-size; margin-top:.9rem;
+    border:1px solid var(--soft-line); border-radius:10px; box-shadow:0 4px 16px rgba(0,25,40,.04); background:var(--white); }
+  table.t { width:100%; border-collapse:separate; border-spacing:0; font-size:var(--small-size); background:var(--white); }
   .t th { font-family:var(--font-mono); font-size:var(--micro-size); letter-spacing:.12em; text-transform:uppercase;
-    color:var(--muted); text-align:left; padding:.55rem .75rem; border-bottom:1px solid var(--line); background:var(--paper); }
+    color:var(--ink); text-align:left; padding:.6rem .75rem; border-bottom:2px solid var(--bmo-blue); background:var(--bmo-blue-soft); }
+  .t tbody th { font-weight:600; text-transform:none; letter-spacing:0; border-bottom:1px solid var(--soft-line); background:var(--white); color:var(--ink); }
   .t td { padding:.55rem .75rem; border-bottom:1px solid var(--soft-line); vertical-align:top; }
-  .t tr:last-child td { border-bottom:none; }
+  .t tr:last-child td, .t tr:last-child th { border-bottom:none; }
+  @media (forced-colors: active) {
+    .card, .table-wrapper, .gesture-control { border:1px solid CanvasText; }
+    .navdots button.on, .progress { background:Highlight; }
+  }
   .mono { font-family:var(--font-mono); }
   .tag { display:inline-block; font-family:var(--font-mono); font-size:var(--micro-size); padding:.14rem .45rem; border-radius:4px; font-weight:600; }
   .tag-blue { background:var(--blue-soft); color:var(--blue); }
@@ -132,7 +158,7 @@
 
 <div class="progress" id="progress"></div>
 <header class="topbar">
-  <span>decision-model-demo · typesafe jev · laya-mlx · vlx-decide</span>
+  <span class="topbar-brand"><span class="bmo-dot" aria-hidden="true"></span>decision-model-demo · typesafe jev · laya-mlx · vlx-decide</span>
   <span class="pill">Demo · MediaPipe Ready</span>
 </header>
 
@@ -193,48 +219,50 @@
     <span class="stepno">02</span>
     <div class="kicker">Architecture &amp; Runtime · 0:30</div>
     <h2>Same-Level Comparison Across All Three Backends</h2>
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Architecture and runtime comparison">
     <table class="t">
       <thead>
         <tr>
-          <th>Dimension</th>
-          <th>typesafe_jev_demo</th>
-          <th>laya_mlx_demo</th>
-          <th>vlx_decide_demo</th>
+          <th scope="col">Dimension</th>
+          <th scope="col">typesafe_jev_demo</th>
+          <th scope="col">laya_mlx_demo</th>
+          <th scope="col">vlx_decide_demo</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td class="mono">Deployment</td>
+          <th scope="row" class="mono">Deployment</th>
           <td>Hosted API (<code>TYPESAFE_API_KEY</code>)</td>
           <td>Local (offline)</td>
           <td>Local (offline)</td>
         </tr>
         <tr>
-          <td class="mono">Backbone</td>
+          <th scope="row" class="mono">Backbone</th>
           <td>Proprietary System One model</td>
           <td>ModernBERT-large (encoder-only)</td>
           <td>Qwen3.5 + Gated DeltaNet + MoR</td>
         </tr>
         <tr>
-          <td class="mono">Footprint</td>
+          <th scope="row" class="mono">Footprint</th>
           <td>Zero local weight footprint</td>
           <td>~0.4B params (FP16)</td>
           <td>2.21B params (~4.4 GB BF16)</td>
         </tr>
         <tr>
-          <td class="mono">Modalities</td>
+          <th scope="row" class="mono">Modalities</th>
           <td>Text / JSON / text arrays</td>
           <td>Text / JSON (512 tokens)</td>
           <td>Text, JSON, images, video (255 opts)</td>
         </tr>
         <tr>
-          <td class="mono">macOS Runtime</td>
+          <th scope="row" class="mono">macOS Runtime</th>
           <td>HTTPS client (<code>typesafe-sdk</code>)</td>
           <td><strong>Native MLX</strong> (no PyTorch)</td>
           <td><strong>PyTorch MPS</strong> / CPU fallback</td>
         </tr>
       </tbody>
     </table>
+    </div>
     <aside class="speaker-notes" hidden>
       <p><strong>Target: 0:30.</strong> Highlight the spectrum: Laya is tiny and native MLX; VLX-Decide brings multimodal grounding and 255-option scaling (running on PyTorch MPS on Mac without CUDA fused kernels); Jev offloads compute entirely to a managed API.</p>
     </aside>
@@ -245,48 +273,50 @@
     <span class="stepno">03</span>
     <div class="kicker">Measured Results · 0:35</div>
     <h2>Side-by-Side on Apple M1 Max (All 5 Shared Demos)</h2>
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Apple M1 Max benchmark results">
     <table class="t">
       <thead>
         <tr>
-          <th>Scenario</th>
-          <th>typesafe_jev_demo (API)</th>
-          <th>laya_mlx_demo (MLX)</th>
-          <th>vlx_decide_demo (MPS)</th>
+          <th scope="col">Scenario</th>
+          <th scope="col">typesafe_jev_demo (API)</th>
+          <th scope="col">laya_mlx_demo (MLX)</th>
+          <th scope="col">vlx_decide_demo (MPS)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Quick Start</strong></td>
+          <th scope="row">Quick Start</th>
           <td><code>billing</code> (1.00), <code>refund</code> (0.98)<br><span class="tag tag-green">176 ms</span></td>
           <td><code>billing</code> (0.94), <code>refund</code> (0.82)<br><span class="tag tag-blue">2276 ms (1st run)</span></td>
           <td><code>billing</code> (1.00), <code>refund</code> (1.00)<br><span class="tag tag-amber">1328 ms</span></td>
         </tr>
         <tr>
-          <td><strong>smallest_success</strong></td>
+          <th scope="row">smallest_success</th>
           <td><code>billing = 0.97</code> · <strong>107 ms</strong></td>
           <td><code>billing = 0.81</code> · <strong>225 ms</strong></td>
           <td><code>billing = 0.99</code> · <strong>4129 ms</strong></td>
         </tr>
         <tr>
-          <td><strong>parallel_questions</strong> (GDPR)</td>
+          <th scope="row">parallel_questions (GDPR)</th>
           <td><code>severity = 2.00</code> (100% Severe) · <strong>209 ms</strong></td>
           <td><code>severity = 1.48</code> (50/50 split) · <strong>447 ms</strong></td>
           <td><code>severity = 1.99</code> (99.5% Severe) · <strong>2162 ms</strong></td>
         </tr>
         <tr>
-          <td><strong>policy_stage</strong> (JSON, 3 Qs)</td>
+          <th scope="row">policy_stage (JSON, 3 Qs)</th>
           <td><code>urgency = 0.92</code> (conf 0.00) · <strong>162 ms</strong></td>
           <td><code>urgency = 1.84</code> (conf 0.62) · <strong>305 ms</strong></td>
           <td><code>urgency = 0.55</code> (conf 0.14) · <strong>1613 ms</strong></td>
         </tr>
         <tr>
-          <td><strong>ticket_workflow</strong></td>
+          <th scope="row">ticket_workflow</th>
           <td><code>route = "review"</code> · <strong>131 ms</strong></td>
           <td><code>route = "review"</code> · <strong>147 ms</strong></td>
           <td><code>route = "review"</code> · <strong>1554 ms</strong></td>
         </tr>
       </tbody>
     </table>
+    </div>
     <aside class="speaker-notes" hidden>
       <p><strong>Target: 0:35.</strong> Two takeaways: (1) Latency — Jev (107–209 ms) and warm Laya MLX (147–447 ms) are 5–10x faster on Apple Silicon than VLX-Decide on PyTorch MPS (1.3–4.1 s). (2) Calibration — VLX-Decide and Jev are much sharper on clear-cut GDPR severity, yet all three agree on routing the ambiguous ticket to "review".</p>
     </aside>
@@ -422,10 +452,11 @@
   });
   const dots = Array.from(navdots.children);
 
+  const supportsScrollTimeline = CSS.supports("animation-timeline", "scroll()");
   function updateChrome(i) {
     current = i;
     const total = slides.length;
-    progressBar.style.width = `${((i + 1) / total) * 100}%`;
+    if (!supportsScrollTimeline) progressBar.style.transform = `scaleX(${(i + 1) / total})`;
     counter.textContent = `${String(i + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
     dots.forEach((d, idx) => d.classList.toggle("on", idx === i));
     const aside = slides[i].querySelector("aside.speaker-notes");
