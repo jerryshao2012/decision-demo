@@ -112,7 +112,7 @@
   .tag-amber { background:rgba(217,145,0,.14); color:var(--amber); }
 
   .term { background:var(--terminal); color:#dfe9f0; border-radius:10px; padding:.85rem 1.05rem;
-    font-family:var(--font-mono); font-size:var(--small-size); line-height:1.6; overflow-x:auto; }
+    font-family:var(--font-mono); font-size:var(--small-size); line-height:1.6; overflow-x:auto; white-space:pre; }
   .term .p { color:var(--blue-bright); }
   .term .ok { color:#00e7b4; }
   .term .wn { color:#ffc827; }
@@ -132,7 +132,7 @@
 
 <div class="progress" id="progress"></div>
 <header class="topbar">
-  <span>decision-demo · laya-mlx · vlx-decide · typesafe jev</span>
+  <span>decision-demo · typesafe jev · laya-mlx · vlx-decide</span>
   <span class="pill">3-Min Demo · MediaPipe Ready</span>
 </header>
 
@@ -167,6 +167,10 @@
       Instead of generating free-text tokens with an LLM and parsing JSON, typed decision models evaluate compact state in a <strong>single forward pass</strong> and return calibrated <code>Noul</code>, <code>Choice</code>, and <code>Score</code> distributions.
     </p>
     <div class="grid g3">
+      <div class="card b-green">
+        <h3>Hosted · System One API</h3>
+        <p><strong>typesafe_jev_demo</strong><br>TypeSafe Jev via <code>typesafe-sdk</code>. Zero local footprint, 107–209 ms end-to-end.</p>
+      </div>
       <div class="card b-blue">
         <h3>Local · Native MLX</h3>
         <p><strong>laya_mlx_demo</strong><br><code>aac6fef/laya-mlx</code> (~0.4B FP16). Ultra-fast offline text decisions on Apple Silicon.</p>
@@ -174,10 +178,6 @@
       <div class="card b-indigo">
         <h3>Local · Multimodal</h3>
         <p><strong>vlx_decide_demo</strong><br><code>omlab/VLX-Decide-1.0-2B</code> (2.21B). Long context, up to 255 options, image &amp; video grounding.</p>
-      </div>
-      <div class="card b-green">
-        <h3>Hosted · System One API</h3>
-        <p><strong>typesafe_jev_demo</strong><br>TypeSafe Jev via <code>typesafe-sdk</code>. Zero local footprint, 107–209 ms end-to-end.</p>
       </div>
     </div>
     <aside class="speaker-notes" hidden>
@@ -194,41 +194,41 @@
       <thead>
         <tr>
           <th>Dimension</th>
+          <th>typesafe_jev_demo</th>
           <th>laya_mlx_demo</th>
           <th>vlx_decide_demo</th>
-          <th>typesafe_jev_demo</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td class="mono">Deployment</td>
-          <td>Local (offline)</td>
-          <td>Local (offline)</td>
           <td>Hosted API (<code>TYPESAFE_API_KEY</code>)</td>
+          <td>Local (offline)</td>
+          <td>Local (offline)</td>
         </tr>
         <tr>
           <td class="mono">Backbone</td>
+          <td>Proprietary System One model</td>
           <td>ModernBERT-large (encoder-only)</td>
           <td>Qwen3.5 + Gated DeltaNet + MoR</td>
-          <td>Proprietary System One model</td>
         </tr>
         <tr>
           <td class="mono">Footprint</td>
+          <td>Zero local weight footprint</td>
           <td>~0.4B params (FP16)</td>
           <td>2.21B params (~4.4 GB BF16)</td>
-          <td>Zero local weight footprint</td>
         </tr>
         <tr>
           <td class="mono">Modalities</td>
+          <td>Text / JSON / text arrays</td>
           <td>Text / JSON (512 tokens)</td>
           <td>Text, JSON, images, video (255 opts)</td>
-          <td>Text / JSON / text arrays</td>
         </tr>
         <tr>
           <td class="mono">macOS Runtime</td>
+          <td>HTTPS client (<code>typesafe-sdk</code>)</td>
           <td><strong>Native MLX</strong> (no PyTorch)</td>
           <td><strong>PyTorch MPS</strong> / CPU fallback</td>
-          <td>HTTPS client (<code>typesafe-sdk</code>)</td>
         </tr>
       </tbody>
     </table>
@@ -246,41 +246,41 @@
       <thead>
         <tr>
           <th>Scenario</th>
+          <th>typesafe_jev_demo (API)</th>
           <th>laya_mlx_demo (MLX)</th>
           <th>vlx_decide_demo (MPS)</th>
-          <th>typesafe_jev_demo (API)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td><strong>Quick Start</strong></td>
+          <td><code>billing</code> (1.00), <code>refund</code> (0.98)<br><span class="tag tag-green">176 ms</span></td>
           <td><code>billing</code> (0.94), <code>refund</code> (0.82)<br><span class="tag tag-blue">2276 ms (1st run)</span></td>
           <td><code>billing</code> (1.00), <code>refund</code> (1.00)<br><span class="tag tag-amber">1328 ms</span></td>
-          <td><code>billing</code> (1.00), <code>refund</code> (0.98)<br><span class="tag tag-green">176 ms</span></td>
         </tr>
         <tr>
           <td><strong>smallest_success</strong></td>
+          <td><code>billing = 0.97</code> · <strong>107 ms</strong></td>
           <td><code>billing = 0.81</code> · <strong>225 ms</strong></td>
           <td><code>billing = 0.99</code> · <strong>4129 ms</strong></td>
-          <td><code>billing = 0.97</code> · <strong>107 ms</strong></td>
         </tr>
         <tr>
           <td><strong>parallel_questions</strong> (GDPR)</td>
+          <td><code>severity = 2.00</code> (100% Severe) · <strong>209 ms</strong></td>
           <td><code>severity = 1.48</code> (50/50 split) · <strong>447 ms</strong></td>
           <td><code>severity = 1.99</code> (99.5% Severe) · <strong>2162 ms</strong></td>
-          <td><code>severity = 2.00</code> (100% Severe) · <strong>209 ms</strong></td>
         </tr>
         <tr>
           <td><strong>policy_stage</strong> (JSON, 3 Qs)</td>
+          <td><code>urgency = 0.92</code> (conf 0.00) · <strong>162 ms</strong></td>
           <td><code>urgency = 1.84</code> (conf 0.62) · <strong>305 ms</strong></td>
           <td><code>urgency = 0.55</code> (conf 0.14) · <strong>1613 ms</strong></td>
-          <td><code>urgency = 0.92</code> (conf 0.00) · <strong>162 ms</strong></td>
         </tr>
         <tr>
           <td><strong>ticket_workflow</strong></td>
+          <td><code>route = "review"</code> · <strong>131 ms</strong></td>
           <td><code>route = "review"</code> · <strong>147 ms</strong></td>
           <td><code>route = "review"</code> · <strong>1554 ms</strong></td>
-          <td><code>route = "review"</code> · <strong>131 ms</strong></td>
         </tr>
       </tbody>
     </table>
@@ -314,8 +314,7 @@
         </div>
         <p style="margin-top:.6rem">Confidence measures <strong>distribution concentration</strong>. Bimodal mass across 0 and 2 drives confidence to <code>0.0</code> (and <code>0.14</code> on VLX-Decide).</p>
       </div>
-      <div class="term">
-<span class="dim"># Application-owned policy gate (zero-cost unit testable)</span>
+      <div class="term"><span class="dim"># Application-owned policy gate (zero-cost unit testable)</span>
 <span class="p">if</span> signals.urgency_confidence &lt; <span class="wn">0.75</span>:
     <span class="p">return</span> <span class="ok">"review"</span>  <span class="dim"># Safe fallback on rubric conflict</span>
 
@@ -323,8 +322,7 @@
     <span class="p">return</span> <span class="ok">"simulate_priority_queue"</span>
 
 <span class="dim"># Result across all 3 backends:</span>
-<span class="ok">route = "review"</span>
-      </div>
+<span class="ok">route = "review"</span></div>
     </div>
     <aside class="speaker-notes" hidden>
       <p><strong>Target: 0:30.</strong> Explain why Jev (0.92, conf 0.0) and VLX-Decide (0.55, conf 0.14) flag low confidence: the rubric criteria conflict on this input. Because the application owns the routing policy, low confidence safely routes to human review instead of blindly auto-prioritizing.</p>
@@ -363,6 +361,14 @@
     <div class="kicker">Decision Guide &amp; Quick Start · 0:25</div>
     <h2>When to Choose Which Backend</h2>
     <div class="grid g3">
+      <div class="card b-green">
+        <h3>Choose TypeSafe Jev</h3>
+        <ul>
+          <li>Zero local GPU/RAM overhead</li>
+          <li>107–209 ms hosted System One API</li>
+          <li>Typed Python SDK + built-in retries</li>
+        </ul>
+      </div>
       <div class="card b-blue">
         <h3>Choose laya-mlx</h3>
         <ul>
@@ -379,21 +385,11 @@
           <li>Self-hosted CUDA GPUs (~97 ms)</li>
         </ul>
       </div>
-      <div class="card b-green">
-        <h3>Choose TypeSafe Jev</h3>
-        <ul>
-          <li>Zero local GPU/RAM overhead</li>
-          <li>107–209 ms hosted System One API</li>
-          <li>Typed Python SDK + built-in retries</li>
-        </ul>
-      </div>
     </div>
-    <div class="term" style="margin-top:1rem">
-<span class="p">$</span> uv sync
-<span class="p">$</span> uv run laya-mlx-demo      <span class="dim"># Local MLX FP16</span>
-<span class="p">$</span> uv run vlx-decide-demo    <span class="dim"># Local PyTorch MPS / CPU</span>
+    <div class="term" style="margin-top:1rem"><span class="p">$</span> uv sync
 <span class="p">$</span> uv run typesafe-jev-demo  <span class="dim"># Hosted TypeSafe Jev API</span>
-    </div>
+<span class="p">$</span> uv run laya-mlx-demo      <span class="dim"># Local MLX FP16</span>
+<span class="p">$</span> uv run vlx-decide-demo    <span class="dim"># Local PyTorch MPS / CPU</span></div>
     <aside class="speaker-notes" hidden>
       <p><strong>Target: 0:25.</strong> Wrap up under 3 minutes: one repo, three commands, same five scenarios. Pick local MLX for fast private text, VLX-Decide for multimodal/long-context, or TypeSafe Jev for zero-infra hosted speed.</p>
     </aside>
