@@ -1,7 +1,7 @@
 [project]
 name = "decision-demo"
 version = "0.1.0"
-description = "Decision model demos (laya-mlx and VLX-Decide-1.0-2B) on macOS"
+description = "Decision model demos (laya-mlx, VLX-Decide-1.0-2B, and TypeSafe Jev) on macOS"
 readme = "README.md"
 authors = [
     { name = "jerryshao2012", email = "jerry.shao@gmail.com" }
@@ -18,15 +18,18 @@ dependencies = [
     "einops",
     "pillow>=10.1",
     "opencv-python-headless",
+    "python-dotenv>=1.2.3",
+    "typesafe-sdk>=0.7.1",
 ]
 
 [project.scripts]
 laya-mlx-demo = "laya_mlx_demo:main"
 vlx-decide-demo = "vlx_decide_demo:main"
+typesafe-jev-demo = "typesafe_jev_demo:main"
 
 [build-system]
 requires = ["uv_build>=0.12.18,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["laya_mlx_demo", "vlx_decide_demo"]
+module-name = ["laya_mlx_demo", "vlx_decide_demo", "typesafe_jev_demo"]
