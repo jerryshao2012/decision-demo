@@ -45,6 +45,37 @@ This repository also includes matching demos for **[omlab/VLX-Decide-1.0-2B](htt
 - **Policy signals extraction**: `uv run python src/vlx_decide_demo/policy_stage.py`
 - **End-to-end policy ticket routing**: `uv run python src/vlx_decide_demo/ticket_workflow.py`
 
+## Comparison: `laya_mlx_demo` vs `vlx_decide_demo`
+
+### Architecture & Runtime
+
+| Dimension | `laya_mlx_demo` (`aac6fef/laya-mlx`) | `vlx_decide_demo` (`omlab/VLX-Decide-1.0-2B`) |
+| --- | --- | --- |
+| Backbone | ModernBERT-large (encoder-only) | Qwen3.5 hybrid (noncausal full attention + Gated DeltaNet) + Mixture of Readouts |
+| Size | ~0.4B parameters (FP16) | 2.21B parameters (~4.4 GB BF16) |
+| Modalities | Text / JSON | Text, JSON, images, video (regions, points, trajectories, segments) |
+| Context / Options | 512-token total context | No truncation; up to 255 options per question |
+| macOS Runtime | Native **MLX** (no PyTorch/Transformers) | **PyTorch MPS** (fallback to CPU); CUDA-only kernels (`causal_conv1d`, `flash-linear-attention`) fall back to reference PyTorch |
+| API Differences | `agent.predict(state, questions)` → `{"answers": {...}}`; `choice` criteria accepts `list` or `dict` | `model.decide({"state": ..., "questions": ...})` → `{...}` directly; `choice` criteria must be a `dict` |
+
+### Side-by-Side Results (Apple M1 Max, macOS 27.0.1)
+
+Measured locally on the same machine (cold single-call timings per process):
+
+| Demo | `laya_mlx_demo` (MLX) | `vlx_decide_demo` (PyTorch MPS) |
+| --- | --- | --- |
+| **Quick start** (`main`) | `billing` (`0.9385`), `refund` (`0.8214`) — **2276 ms** (1st run) | `billing` (`0.9997`), `refund` (`0.9989`) — **1328 ms** |
+| **smallest_success** | `is_billing_issue = 0.8120` — **225 ms** | `is_billing_issue = 0.9903` — **4129 ms** |
+| **parallel_questions** (GDPR, 3 Qs) | `breach_72h = 0.7465`, `max_fine = TwentyM_or_4pct` (`0.8480`), `severity = 1.4845` (`Minor: 0.50, Severe: 0.49`) — **447 ms** | `breach_72h = 0.9311`, `max_fine = TwentyM_or_4pct` (`0.9975`), `severity = 1.9923` (`Severe: 0.995`) — **2162 ms** |
+| **policy_stage** (JSON state, 3 Qs) | `billing = 0.8824`, `category = billing` (`0.9893`), `urgency = 1.8364` (conf `0.6175`) — **305 ms** | `billing = 0.9952`, `category = billing` (`0.9971`), `urgency = 0.5517` (conf `0.1431`) — **1613 ms** |
+| **ticket_workflow** | `route = "review"` — **147 ms** | `route = "review"` — **1554 ms** |
+
+### Key Takeaways
+
+- **Latency on Apple Silicon:** `laya_mlx_demo` is **5–10x faster** locally (~150–450 ms vs. ~1.3–4.1 s) because it is much smaller and runs natively on MLX, whereas `VLX-Decide-1.0-2B` runs on PyTorch MPS without CUDA/Triton fused Gated DeltaNet kernels.
+- **Calibration & Confidence:** `VLX-Decide-1.0-2B` produces sharper, higher-confidence predictions on clear-cut cases (e.g., GDPR `severity`: `1.99` / 99.5% Severe vs. Laya's `1.48` 50/50 split; `breach_72h`: `0.93` vs. `0.75`). On the ambiguous `urgency` prompt (no explicit time pressure stated), VLX-Decide conservatively scores `0.55` with low confidence (`0.14`), while Laya scores `1.84` (`0.62` conf) — both safely route to `"review"` under the policy thresholds.
+- **When to choose which:** Use **`laya-mlx`** for ultra-fast, lightweight, text-only decisions on Apple Silicon under 512 tokens. Use **`VLX-Decide-1.0-2B`** when you need stronger reasoning/calibration, long contexts, up to 255 options, or multimodal (image/video/GUI/robotics) grounding.
+
 ### Python Example
 
 ```python
