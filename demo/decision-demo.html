@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision Demo — 3-Minute Architecture & Benchmark Overview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230075be'/%3E%3Cpath d='M9 8h8a7 7 0 0 1 0 16H9V8zm4 4v8h4a3 3 0 0 0 0-8h-4z' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f5f6f7; --white: #fefefe;
+    --ink: #001928; --muted: #646c76; --muted-dark: #8b949e;
+    --line: rgba(0,25,40,.15); --soft-line: rgba(0,25,40,.08);
+    --terminal: #001928; --terminal-soft: #003552;
+    --blue: #0075be; --blue-bright: #38a5e8; --blue-soft: rgba(0,117,190,.10);
+    --indigo: #4c46e0; --green: #00a87e; --amber: #d99100; --red: #e9425f;
+    --font-display: "Heebo", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
+    --title-size: clamp(2.1rem, 5.2vw, 4.5rem);
+    --h2-size: clamp(1.45rem, 3vw, 2.75rem);
+    --body-size: clamp(.85rem, 1.15vw, 1.05rem);
+    --small-size: clamp(.72rem, .92vw, .86rem);
+    --micro-size: clamp(.62rem, .76vw, .72rem);
+    --pad: clamp(1.2rem, 4vw, 4rem);
+    --ease: cubic-bezier(.16,1,.3,1);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow-x:hidden; font-family:var(--font-display); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+
+  /* Chrome */
+  .progress { position:fixed; top:0; left:0; height:3px; background:var(--blue); z-index:50; width:0; transition:width .3s var(--ease); }
+  .topbar { position:fixed; inset:0 0 auto 0; z-index:40; display:flex; justify-content:space-between; align-items:center;
+    padding:.75rem var(--pad) .45rem; font-family:var(--font-mono); font-size:var(--micro-size);
+    letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+    background:linear-gradient(var(--paper) 68%, transparent); pointer-events:none; }
+  .topbar .pill { background:var(--blue-soft); color:var(--blue); padding:.2rem .55rem; border-radius:999px; font-weight:600; }
+  .counter { position:fixed; right:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted); z-index:40; }
+  .hints { position:fixed; left:var(--pad); bottom:.75rem; font-family:var(--font-mono); font-size:var(--micro-size); color:var(--muted-dark); z-index:40; }
+  .navdots { position:fixed; right:.95rem; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:.5rem; z-index:40; }
+  .navdots button { width:8px; height:8px; border-radius:50%; border:1px solid var(--muted-dark); background:transparent; cursor:pointer; padding:0; transition:all .2s; }
+  .navdots button.on { background:var(--blue); border-color:var(--blue); transform:scale(1.3); }
+
+  /* MediaPipe Hand Gesture Control */
+  .gesture-control { position:fixed; right:var(--pad); bottom:2.6rem; z-index:45; display:grid;
+    width:min(21.5rem, calc(100% - 2 * var(--pad))); grid-template-columns:5.6rem minmax(0, 1fr);
+    grid-template-rows:2rem 1.3rem .9rem; align-items:center; gap:.25rem .6rem;
+    padding:.45rem .6rem; background:var(--white); border:1px solid var(--line); border-radius:10px;
+    box-shadow:0 6px 20px rgba(0,25,40,.08); font-family:var(--font-mono); font-size:var(--micro-size); }
+  .gesture-control button { border:1px solid var(--blue); border-radius:6px; padding:.3rem .55rem; color:var(--blue);
+    background:transparent; cursor:pointer; font:inherit; white-space:nowrap; font-weight:600; }
+  .gesture-control button:disabled { opacity:.6; cursor:wait; }
+  .gesture-control button[aria-pressed="true"] { color:#fff; background:var(--blue); }
+  .gesture-control [role="status"]:not(.error) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .gesture-control [role="status"].error { position:absolute; inset:auto 0 calc(100% + .35rem);
+    padding:.4rem .55rem; border:1px solid var(--line); border-radius:6px; background:var(--white); color:var(--red); }
+  .gesture-control .gesture-guide { color:var(--muted); grid-column:2; }
+  .gesture-control progress { grid-column:2; width:100%; height:8px; accent-color:var(--blue); }
+  .gesture-preview { visibility:hidden; grid-row:1 / 4; width:5.6rem; height:4.2rem; object-fit:cover; transform:scaleX(-1);
+    border:1px solid var(--line); border-radius:6px; background:#001928; }
+  .gesture-control.camera-on .gesture-preview { visibility:visible; }
+
+  /* Speaker notes drawer */
+  .drawer { position:fixed; inset:0 0 0 auto; width:min(400px,92vw); background:var(--terminal); color:#dfe9f0;
+    z-index:60; transform:translateX(102%); transition:transform .35s var(--ease); padding:1.25rem 1.35rem;
+    overflow-y:auto; box-shadow:-12px 0 40px rgba(0,25,40,.35); display:flex; flex-direction:column; gap:.85rem; }
+  .drawer.open { transform:none; }
+  .drawer-header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--terminal-soft); padding-bottom:.65rem; }
+  .drawer-header h4 { font-family:var(--font-mono); font-size:var(--small-size); color:var(--blue-bright); }
+  .drawer-close { background:transparent; border:1px solid var(--terminal-soft); color:#dfe9f0; border-radius:5px; padding:.2rem .5rem; cursor:pointer; font-family:var(--font-mono); font-size:var(--micro-size); }
+  .drawer-body p { font-size:var(--small-size); line-height:1.65; color:#cfe0ec; margin-bottom:.6rem; }
+  .drawer-body strong { color:#fff; }
+
+  /* Slides */
+  main { height:100vh; overflow-y:auto; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
+  section.slide { min-height:100vh; height:100dvh; scroll-snap-align:start; display:flex; flex-direction:column;
+    justify-content:center; padding:calc(var(--pad) + 1.8rem) var(--pad) calc(var(--pad) * 1.1); position:relative; overflow:hidden; }
+  .kicker { display:flex; align-items:center; gap:.6rem; font-family:var(--font-mono);
+    font-size:var(--small-size); letter-spacing:.2em; text-transform:uppercase; color:var(--blue); margin-bottom:.6rem; }
+  .kicker::before { content:""; width:2rem; height:2px; background:var(--blue); }
+  h1 { font-size:var(--title-size); font-weight:800; line-height:1.05; letter-spacing:-.025em; margin-bottom:.8rem; }
+  h2 { font-size:var(--h2-size); font-weight:700; line-height:1.1; letter-spacing:-.015em; margin-bottom:.85rem; }
+  .lead { font-size:var(--body-size); color:var(--muted); max-width:64ch; line-height:1.58; }
+  .stepno { position:absolute; right:var(--pad); top:16%; font-size:clamp(3.2rem,8vw,6.5rem); font-weight:300;
+    color:rgba(0,25,40,.06); font-family:var(--font-mono); pointer-events:none; }
+
+  .grid { display:grid; gap:.95rem; margin-top:1.1rem; }
+  .g2 { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .card { background:var(--white); border:1px solid var(--soft-line); border-radius:10px; padding:.95rem 1.1rem; box-shadow:0 4px 16px rgba(0,25,40,.035); }
+  .card h3 { font-family:var(--font-mono); font-size:var(--micro-size); letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-bottom:.45rem; }
+  .card p, .card li { font-size:var(--small-size); color:var(--ink); line-height:1.55; }
+  .card ul { list-style:none; }
+  .card li { padding-left:1em; text-indent:-1em; margin-bottom:.25rem; }
+  .card li::before { content:"— "; color:var(--muted-dark); }
+  .b-blue { border-top:3px solid var(--blue); }
+  .b-indigo { border-top:3px solid var(--indigo); }
+  .b-green { border-top:3px solid var(--green); }
+  .b-amber { border-left:3px solid var(--amber); }
+
+  table.t { width:100%; border-collapse:collapse; font-size:var(--small-size); background:var(--white);
+    border:1px solid var(--soft-line); border-radius:10px; overflow:hidden; margin-top:.9rem; box-shadow:0 4px 16px rgba(0,25,40,.03); }
+  .t th { font-family:var(--font-mono); font-size:var(--micro-size); letter-spacing:.12em; text-transform:uppercase;
+    color:var(--muted); text-align:left; padding:.55rem .75rem; border-bottom:1px solid var(--line); background:var(--paper); }
+  .t td { padding:.55rem .75rem; border-bottom:1px solid var(--soft-line); vertical-align:top; }
+  .t tr:last-child td { border-bottom:none; }
+  .mono { font-family:var(--font-mono); }
+  .tag { display:inline-block; font-family:var(--font-mono); font-size:var(--micro-size); padding:.14rem .45rem; border-radius:4px; font-weight:600; }
+  .tag-blue { background:var(--blue-soft); color:var(--blue); }
+  .tag-green { background:rgba(0,168,126,.12); color:var(--green); }
+  .tag-amber { background:rgba(217,145,0,.14); color:var(--amber); }
+
+  .term { background:var(--terminal); color:#dfe9f0; border-radius:10px; padding:.85rem 1.05rem;
+    font-family:var(--font-mono); font-size:var(--small-size); line-height:1.6; overflow-x:auto; }
+  .term .p { color:var(--blue-bright); }
+  .term .ok { color:#00e7b4; }
+  .term .wn { color:#ffc827; }
+  .term .dim { color:#7d93a3; }
+
+  .bar-row { margin:.55rem 0; }
+  .bar-meta { display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:var(--micro-size); margin-bottom:.22rem; }
+  .bar-track { height:10px; background:#e2e6ea; border-radius:999px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:999px; }
+
+  .madi-layout { display:grid; grid-template-columns:1.15fr .85fr; gap:1.25rem; align-items:center; margin-top:.9rem; }
+  .madi-img { width:100%; max-height:60vh; object-fit:contain; border-radius:10px; border:1px solid var(--line); background:#ededf0; box-shadow:0 8px 24px rgba(0,25,40,.08); }
+  @media (max-width: 820px) { .madi-layout { grid-template-columns:1fr; } .madi-img { max-height:36vh; } }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<header class="topbar">
+  <span>decision-demo · laya-mlx · vlx-decide · typesafe jev</span>
+  <span class="pill">3-Min Demo · MediaPipe Ready</span>
+</header>
+
+<nav class="navdots" id="navdots" aria-label="Slide navigation"></nav>
+<div class="hints">← / → or Space · N Notes · F Fullscreen · 👍/👎 Hand Control</div>
+<div class="counter" id="counter">01 / 06</div>
+
+<div class="gesture-control">
+  <video id="gesturePreview" class="gesture-preview" muted playsinline aria-label="Mirrored camera preview"></video>
+  <button id="gestureToggle" type="button" aria-pressed="false">Enable hand control</button>
+  <span class="gesture-guide">👍 Next · 👎 Previous</span>
+  <progress id="gestureProgress" max="1" value="0" aria-label="Gesture hold progress"></progress>
+  <span id="gestureStatus" role="status" aria-live="polite">Camera off</span>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="Speaker notes">
+  <div class="drawer-header">
+    <h4 id="drawerTitle">Speaker Notes</h4>
+    <button class="drawer-close" id="drawerClose" type="button">ESC</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<main id="deck">
+
+  <!-- SLIDE 1 -->
+  <section class="slide" id="slide-1" data-title="Typed Decision Models">
+    <span class="stepno">01</span>
+    <div class="kicker">decision-demo · 0:20</div>
+    <h1>Three Backends.<br>One Typed Decision Contract.</h1>
+    <p class="lead">
+      Instead of generating free-text tokens with an LLM and parsing JSON, typed decision models evaluate compact state in a <strong>single forward pass</strong> and return calibrated <code>Noul</code>, <code>Choice</code>, and <code>Score</code> distributions.
+    </p>
+    <div class="grid g3">
+      <div class="card b-blue">
+        <h3>Local · Native MLX</h3>
+        <p><strong>laya_mlx_demo</strong><br><code>aac6fef/laya-mlx</code> (~0.4B FP16). Ultra-fast offline text decisions on Apple Silicon.</p>
+      </div>
+      <div class="card b-indigo">
+        <h3>Local · Multimodal</h3>
+        <p><strong>vlx_decide_demo</strong><br><code>omlab/VLX-Decide-1.0-2B</code> (2.21B). Long context, up to 255 options, image &amp; video grounding.</p>
+      </div>
+      <div class="card b-green">
+        <h3>Hosted · System One API</h3>
+        <p><strong>typesafe_jev_demo</strong><br>TypeSafe Jev via <code>typesafe-sdk</code>. Zero local footprint, 107–209 ms end-to-end.</p>
+      </div>
+    </div>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:20.</strong> Frame the core idea: routing, triage, and policy gates don't need token-by-token generation. All three demos in this repo run the exact same five scenarios so we can compare latency, calibration, and deployment trade-offs apples-to-apples.</p>
+    </aside>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" id="slide-2" data-title="Architecture & Runtime">
+    <span class="stepno">02</span>
+    <div class="kicker">Architecture &amp; Runtime · 0:30</div>
+    <h2>Same-Level Comparison Across All Three Backends</h2>
+    <table class="t">
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          <th>laya_mlx_demo</th>
+          <th>vlx_decide_demo</th>
+          <th>typesafe_jev_demo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono">Deployment</td>
+          <td>Local (offline)</td>
+          <td>Local (offline)</td>
+          <td>Hosted API (<code>TYPESAFE_API_KEY</code>)</td>
+        </tr>
+        <tr>
+          <td class="mono">Backbone</td>
+          <td>ModernBERT-large (encoder-only)</td>
+          <td>Qwen3.5 + Gated DeltaNet + MoR</td>
+          <td>Proprietary System One model</td>
+        </tr>
+        <tr>
+          <td class="mono">Footprint</td>
+          <td>~0.4B params (FP16)</td>
+          <td>2.21B params (~4.4 GB BF16)</td>
+          <td>Zero local weight footprint</td>
+        </tr>
+        <tr>
+          <td class="mono">Modalities</td>
+          <td>Text / JSON (512 tokens)</td>
+          <td>Text, JSON, images, video (255 opts)</td>
+          <td>Text / JSON / text arrays</td>
+        </tr>
+        <tr>
+          <td class="mono">macOS Runtime</td>
+          <td><strong>Native MLX</strong> (no PyTorch)</td>
+          <td><strong>PyTorch MPS</strong> / CPU fallback</td>
+          <td>HTTPS client (<code>typesafe-sdk</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:30.</strong> Highlight the spectrum: Laya is tiny and native MLX; VLX-Decide brings multimodal grounding and 255-option scaling (running on PyTorch MPS on Mac without CUDA fused kernels); Jev offloads compute entirely to a managed API.</p>
+    </aside>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide" id="slide-3" data-title="Apple M1 Max Benchmarks">
+    <span class="stepno">03</span>
+    <div class="kicker">Measured Results · 0:35</div>
+    <h2>Side-by-Side on Apple M1 Max (All 5 Shared Demos)</h2>
+    <table class="t">
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th>laya_mlx_demo (MLX)</th>
+          <th>vlx_decide_demo (MPS)</th>
+          <th>typesafe_jev_demo (API)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Quick Start</strong></td>
+          <td><code>billing</code> (0.94), <code>refund</code> (0.82)<br><span class="tag tag-blue">2276 ms (1st run)</span></td>
+          <td><code>billing</code> (1.00), <code>refund</code> (1.00)<br><span class="tag tag-amber">1328 ms</span></td>
+          <td><code>billing</code> (1.00), <code>refund</code> (0.98)<br><span class="tag tag-green">176 ms</span></td>
+        </tr>
+        <tr>
+          <td><strong>smallest_success</strong></td>
+          <td><code>billing = 0.81</code> · <strong>225 ms</strong></td>
+          <td><code>billing = 0.99</code> · <strong>4129 ms</strong></td>
+          <td><code>billing = 0.97</code> · <strong>107 ms</strong></td>
+        </tr>
+        <tr>
+          <td><strong>parallel_questions</strong> (GDPR)</td>
+          <td><code>severity = 1.48</code> (50/50 split) · <strong>447 ms</strong></td>
+          <td><code>severity = 1.99</code> (99.5% Severe) · <strong>2162 ms</strong></td>
+          <td><code>severity = 2.00</code> (100% Severe) · <strong>209 ms</strong></td>
+        </tr>
+        <tr>
+          <td><strong>policy_stage</strong> (JSON, 3 Qs)</td>
+          <td><code>urgency = 1.84</code> (conf 0.62) · <strong>305 ms</strong></td>
+          <td><code>urgency = 0.55</code> (conf 0.14) · <strong>1613 ms</strong></td>
+          <td><code>urgency = 0.92</code> (conf 0.00) · <strong>162 ms</strong></td>
+        </tr>
+        <tr>
+          <td><strong>ticket_workflow</strong></td>
+          <td><code>route = "review"</code> · <strong>147 ms</strong></td>
+          <td><code>route = "review"</code> · <strong>1554 ms</strong></td>
+          <td><code>route = "review"</code> · <strong>131 ms</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:35.</strong> Two takeaways: (1) Latency — Jev (107–209 ms) and warm Laya MLX (147–447 ms) are 5–10x faster on Apple Silicon than VLX-Decide on PyTorch MPS (1.3–4.1 s). (2) Calibration — VLX-Decide and Jev are much sharper on clear-cut GDPR severity, yet all three agree on routing the ambiguous ticket to "review".</p>
+    </aside>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide" id="slide-4" data-title="Why Low Confidence Matters">
+    <span class="stepno">04</span>
+    <div class="kicker">Policy Gate &amp; Calibration · 0:30</div>
+    <h2>Why Low Confidence Is a Feature, Not a Bug</h2>
+    <p class="lead">
+      In <code>policy_stage</code>, the ticket says <em>"A duplicate subscription charge appeared this month."</em> — no stated deadline (level 0), yet confirmed financial harm (level 2).
+    </p>
+    <div class="grid g2">
+      <div class="card b-amber">
+        <h3>Jev Urgency Distribution (Score = 0.92, Conf = 0.0)</h3>
+        <div class="bar-row">
+          <div class="bar-meta"><span>0 · No stated time pressure</span><span>48%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:48%;background:var(--blue)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta"><span>1 · Prompt response, no active harm</span><span>12%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:12%;background:var(--muted-dark)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta"><span>2 · Active financial harm</span><span>40%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:40%;background:var(--amber)"></div></div>
+        </div>
+        <p style="margin-top:.6rem">Confidence measures <strong>distribution concentration</strong>. Bimodal mass across 0 and 2 drives confidence to <code>0.0</code> (and <code>0.14</code> on VLX-Decide).</p>
+      </div>
+      <div class="term">
+<span class="dim"># Application-owned policy gate (zero-cost unit testable)</span>
+<span class="p">if</span> signals.urgency_confidence &lt; <span class="wn">0.75</span>:
+    <span class="p">return</span> <span class="ok">"review"</span>  <span class="dim"># Safe fallback on rubric conflict</span>
+
+<span class="p">if</span> signals.urgency_score &gt;= <span class="wn">1.50</span>:
+    <span class="p">return</span> <span class="ok">"simulate_priority_queue"</span>
+
+<span class="dim"># Result across all 3 backends:</span>
+<span class="ok">route = "review"</span>
+      </div>
+    </div>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:30.</strong> Explain why Jev (0.92, conf 0.0) and VLX-Decide (0.55, conf 0.14) flag low confidence: the rubric criteria conflict on this input. Because the application owns the routing policy, low confidence safely routes to human review instead of blindly auto-prioritizing.</p>
+    </aside>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide" id="slide-5" data-title="MADI6 Multimodal Benchmark">
+    <span class="stepno">05</span>
+    <div class="kicker">Multimodal Grounding · 0:25</div>
+    <h2>MADI₆: Multimodal Agent Decision Index</h2>
+    <div class="madi-layout">
+      <div class="card b-indigo">
+        <h3>4,400 Held-Out Image &amp; Video Decision Tasks</h3>
+        <p style="margin-bottom:.65rem">Introduced by OmAI Lab alongside <strong>VLX-Decide</strong>, <strong>MADI₆</strong> aggregates grounded single-pass decision accuracy across six capabilities:</p>
+        <ul>
+          <li><strong>Perception &amp; counting</strong></li>
+          <li><strong>Referential grounding</strong> (regions &amp; points)</li>
+          <li><strong>Spatial understanding</strong></li>
+          <li><strong>Temporal understanding</strong> (video segments)</li>
+          <li><strong>Action &amp; state understanding</strong></li>
+          <li><strong>Motion &amp; trajectory selection</strong></li>
+        </ul>
+        <p style="margin-top:.7rem;color:var(--muted)">On CUDA GPUs, VLX-Decide-1.0-2B reaches <strong>97 ms</strong> median latency while scoring <strong>80.4 / 100</strong> on MADI₆.</p>
+      </div>
+      <img class="madi-img" src="../assets/madi6-benchmark.png" alt="MADI6 Official Benchmark: VLX-Decide-1.0-2B 80.4, Gemini 3.8 Flash 70.4, Jev 1.14 64.8, GPT-6 Luna Decisions 47.4">
+    </div>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:25.</strong> Point out why VLX-Decide exists despite being heavier on Mac MPS: it's built for multimodal agent decisions — GUI clicks, video segments, robotic trajectories — scoring 80.4 on MADI6 across 4,400 image/video tasks.</p>
+    </aside>
+  </section>
+
+  <!-- SLIDE 6 -->
+  <section class="slide" id="slide-6" data-title="When to Choose Which">
+    <span class="stepno">06</span>
+    <div class="kicker">Decision Guide &amp; Quick Start · 0:25</div>
+    <h2>When to Choose Which Backend</h2>
+    <div class="grid g3">
+      <div class="card b-blue">
+        <h3>Choose laya-mlx</h3>
+        <ul>
+          <li>Private, offline Apple Silicon execution</li>
+          <li>Text / JSON under 512 tokens</li>
+          <li>Sub-500 ms local latency, no PyTorch</li>
+        </ul>
+      </div>
+      <div class="card b-indigo">
+        <h3>Choose VLX-Decide-1.0-2B</h3>
+        <ul>
+          <li>Multimodal (image, video, GUI, robotics)</li>
+          <li>Long contexts &amp; up to 255 options</li>
+          <li>Self-hosted CUDA GPUs (~97 ms)</li>
+        </ul>
+      </div>
+      <div class="card b-green">
+        <h3>Choose TypeSafe Jev</h3>
+        <ul>
+          <li>Zero local GPU/RAM overhead</li>
+          <li>107–209 ms hosted System One API</li>
+          <li>Typed Python SDK + built-in retries</li>
+        </ul>
+      </div>
+    </div>
+    <div class="term" style="margin-top:1rem">
+<span class="p">$</span> uv sync
+<span class="p">$</span> uv run laya-mlx-demo      <span class="dim"># Local MLX FP16</span>
+<span class="p">$</span> uv run vlx-decide-demo    <span class="dim"># Local PyTorch MPS / CPU</span>
+<span class="p">$</span> uv run typesafe-jev-demo  <span class="dim"># Hosted TypeSafe Jev API</span>
+    </div>
+    <aside class="speaker-notes" hidden>
+      <p><strong>Target: 0:25.</strong> Wrap up under 3 minutes: one repo, three commands, same five scenarios. Pick local MLX for fast private text, VLX-Decide for multimodal/long-context, or TypeSafe Jev for zero-infra hosted speed.</p>
+    </aside>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const deck = document.getElementById("deck");
+  const slides = Array.from(document.querySelectorAll("section.slide"));
+  const progressBar = document.getElementById("progress");
+  const counter = document.getElementById("counter");
+  const navdots = document.getElementById("navdots");
+  const drawer = document.getElementById("drawer");
+  const drawerTitle = document.getElementById("drawerTitle");
+  const drawerBody = document.getElementById("drawerBody");
+  let current = 0;
+
+  // Build nav dots
+  slides.forEach((s, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.title = s.dataset.title || `Slide ${i + 1}`;
+    btn.addEventListener("click", () => goTo(i));
+    navdots.appendChild(btn);
+  });
+  const dots = Array.from(navdots.children);
+
+  function updateChrome(i) {
+    current = i;
+    const total = slides.length;
+    progressBar.style.width = `${((i + 1) / total) * 100}%`;
+    counter.textContent = `${String(i + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+    dots.forEach((d, idx) => d.classList.toggle("on", idx === i));
+    const aside = slides[i].querySelector("aside.speaker-notes");
+    drawerTitle.textContent = `${i + 1}. ${slides[i].dataset.title || "Notes"}`;
+    drawerBody.innerHTML = aside ? aside.innerHTML : "<p>No notes for this slide.</p>";
+  }
+
+  function goTo(i) {
+    const idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides[idx].scrollIntoView({ behavior: "smooth" });
+    updateChrome(idx);
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (en.isIntersecting && en.intersectionRatio > 0.55) {
+        updateChrome(slides.indexOf(en.target));
+      }
+    });
+  }, { root: deck, threshold: [0.6] });
+  slides.forEach((s) => io.observe(s));
+
+  document.getElementById("drawerClose").addEventListener("click", () => drawer.classList.remove("open"));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest?.(".gesture-control")) return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); goTo(current + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === "f" || e.key === "F") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    } else if (e.key === "n" || e.key === "N") {
+      drawer.classList.toggle("open");
+    } else if (e.key === "Escape") {
+      drawer.classList.remove("open");
+    }
+  });
+
+  // MediaPipe Hand Gesture Control (https://github.com/google-ai-edge/mediapipe)
+  const gestureToggle = document.getElementById("gestureToggle");
+  const gestureStatus = document.getElementById("gestureStatus");
+  const gesturePreview = document.getElementById("gesturePreview");
+  const gestureControl = document.querySelector(".gesture-control");
+  const gestureProgress = document.getElementById("gestureProgress");
+
+  let gestureRecognizer, gestureStream, gestureActive = false;
+  let lastFrame = -1, heldGesture = null, holdStarted = 0, gestureLocked = false, handAbsentSince = null;
+  let gestureEvidence = { Thumb_Up: 0, Thumb_Down: 0 };
+
+  function stopHandControl(status = "Camera off") {
+    gestureActive = false;
+    gestureStream?.getTracks().forEach((t) => t.stop());
+    gestureStream = null;
+    gesturePreview.srcObject = null;
+    gestureRecognizer?.close();
+    gestureRecognizer = null;
+    heldGesture = null;
+    holdStarted = 0;
+    gestureLocked = false;
+    handAbsentSince = null;
+    gestureEvidence = { Thumb_Up: 0, Thumb_Down: 0 };
+    gestureProgress.value = 0;
+    gestureToggle.textContent = "Enable hand control";
+    gestureToggle.setAttribute("aria-pressed", "false");
+    gestureToggle.disabled = false;
+    gestureStatus.textContent = status;
+    gestureStatus.classList.toggle("error", status !== "Camera off");
+    gestureControl.classList.remove("camera-on");
+  }
+
+  function detectGestureFrame() {
+    if (!gestureActive) return;
+    try {
+      if (gesturePreview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && gesturePreview.currentTime !== lastFrame) {
+        lastFrame = gesturePreview.currentTime;
+        const now = performance.now();
+        const result = gestureRecognizer.recognizeForVideo(gesturePreview, now);
+        const category = result.gestures?.[0]?.[0];
+        for (const name of Object.keys(gestureEvidence)) gestureEvidence[name] *= 0.78;
+        if (["Thumb_Up", "Thumb_Down"].includes(category?.categoryName) && category.score >= 0.12) {
+          gestureEvidence[category.categoryName] += Math.max(0.2, category.score);
+        }
+        const [bestGesture, bestEvidence] = Object.entries(gestureEvidence).sort((a, b) => b[1] - a[1])[0];
+        const otherEvidence = gestureEvidence[bestGesture === "Thumb_Up" ? "Thumb_Down" : "Thumb_Up"];
+        const gesture = bestEvidence >= 0.55 && bestEvidence >= otherEvidence * 1.3 ? bestGesture : null;
+
+        if (!result.landmarks?.length) {
+          if (handAbsentSince === null) handAbsentSince = now;
+          if (now - handAbsentSince >= 400) {
+            gestureLocked = false; heldGesture = null; holdStarted = 0;
+            gestureEvidence = { Thumb_Up: 0, Thumb_Down: 0 };
+            gestureProgress.value = 0;
+            gestureStatus.textContent = "Ready";
+          }
+        } else {
+          handAbsentSince = null;
+          if (gestureLocked) {
+            gestureStatus.textContent = "Lower hand";
+          } else if (gesture && category?.categoryName === gesture && category.score >= 0.12) {
+            if (heldGesture !== gesture) { heldGesture = gesture; holdStarted = now; gestureProgress.value = 0; }
+            const holdDuration = category.score >= 0.75 && bestEvidence >= 1.2 ? 320 : 500;
+            gestureProgress.value = Math.max(gestureProgress.value, Math.min(1, (now - holdStarted) / holdDuration));
+            if (gestureProgress.value >= 1) {
+              goTo(current + (gesture === "Thumb_Up" ? 1 : -1));
+              gestureLocked = true;
+              gestureStatus.textContent = "Lower hand";
+            }
+          } else if (!heldGesture || bestEvidence < 0.3) {
+            heldGesture = null; holdStarted = 0; gestureProgress.value = 0;
+          }
+        }
+      }
+      setTimeout(() => requestAnimationFrame(detectGestureFrame), 55);
+    } catch (err) {
+      stopHandControl(`Hand recognition stopped: ${err.message}`);
+    }
+  }
+
+  async function startHandControl() {
+    gestureActive = true;
+    gestureToggle.disabled = true;
+    gestureStatus.classList.remove("error");
+    gestureStatus.textContent = "Opening camera…";
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access requires HTTPS or localhost.");
+      gestureStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      if (!gestureActive) return stopHandControl();
+      gesturePreview.srcObject = gestureStream;
+      await gesturePreview.play();
+      gestureStatus.textContent = "Loading MediaPipe…";
+      const { FilesetResolver, GestureRecognizer } = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs");
+      if (!gestureActive) return stopHandControl();
+      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm");
+      gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task" },
+        runningMode: "VIDEO",
+        numHands: 1,
+        minHandDetectionConfidence: 0.4,
+        minHandPresenceConfidence: 0.4,
+        minTrackingConfidence: 0.4
+      });
+      if (!gestureActive) return stopHandControl();
+      gestureToggle.disabled = false;
+      gestureToggle.textContent = "Disable hand control";
+      gestureToggle.setAttribute("aria-pressed", "true");
+      gestureControl.classList.add("camera-on");
+      gestureStatus.textContent = "Show 👍 or 👎";
+      detectGestureFrame();
+    } catch (err) {
+      stopHandControl(err.name === "NotAllowedError" ? "Camera permission denied" : `Camera unavailable: ${err.message}`);
+    }
+  }
+
+  gestureToggle.addEventListener("click", () => (gestureActive ? stopHandControl() : startHandControl()));
+  window.addEventListener("pagehide", () => stopHandControl());
+  updateChrome(0);
+})();
+</script>
+</body>
+</html>

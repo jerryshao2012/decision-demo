@@ -6,6 +6,20 @@ Demo project comparing three typed decision backends on the exact same scenarios
 2. **[omlab/VLX-Decide-1.0-2B](https://huggingface.co/omlab/VLX-Decide-1.0-2B)** (`src/vlx_decide_demo/`) — local **PyTorch MPS / CPU** multimodal decision model (Qwen3.5 + Gated DeltaNet + Mixture of Readouts).
 3. **[TypeSafe Jev](https://docs.typesafe.ai/introduction)** (`src/typesafe_jev_demo/`) — hosted **System One API** via `typesafe-sdk` for typed `Noul`, `Choice`, and `Score` decisions.
 
+## Interactive Presentation (< 3 min)
+
+- **GitHub Pages:** [https://jerryshao2012.github.io/decision-demo/demo/decision-demo.html](https://jerryshao2012.github.io/decision-demo/demo/decision-demo.html)
+- **Source:** [demo/decision-demo.html](demo/decision-demo.html)
+
+Features a 6-slide (< 3 minute) overview with keyboard navigation (`←` / `→` / `Space`, `N` speaker notes, `F` fullscreen) and **[MediaPipe](https://github.com/google-ai-edge/mediapipe)** webcam hand-gesture controls (`👍` Next slide, `👎` Previous slide).
+
+To preview locally with camera access enabled:
+
+```bash
+python3 -m http.server 8000
+# Open http://localhost:8000/demo/decision-demo.html
+```
+
 ## Installation
 
 Run on an Apple silicon Mac with macOS 14+ and Python 3.13+:
