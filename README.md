@@ -1,6 +1,6 @@
-# laya-mlx-demo
+# decision-demo
 
-Demo project for **[laya-mlx](https://huggingface.co/aac6fef/laya-mlx)**, a native MLX FP16 conversion of [convaiinnovations/laya](https://huggingface.co/convaiinnovations/laya) optimized for Apple silicon.
+Demo project comparing **[laya-mlx](https://huggingface.co/aac6fef/laya-mlx)** (native MLX FP16 conversion of [convaiinnovations/laya](https://huggingface.co/convaiinnovations/laya)) and **[omlab/VLX-Decide-1.0-2B](https://huggingface.co/omlab/VLX-Decide-1.0-2B)** on Apple silicon.
 
 This checkpoint uses **ModernBERT-large**, a **512-token total context**, and Laya's decision Transformer, scoring head, and action head. It supports `choice`, ordinal `score`, and boolean `noul` questions. All model computation runs in MLX; the runtime does not require PyTorch or Transformers.
 
