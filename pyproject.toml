@@ -9,11 +9,24 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "laya-mlx>=0.2.0",
+    "torch>=2.8",
+    "torchvision",
+    "transformers==5.17.0",
+    "accelerate>=1.10",
+    "safetensors>=0.6",
+    "huggingface_hub>=1.0",
+    "einops",
+    "pillow>=10.1",
+    "opencv-python-headless",
 ]
 
 [project.scripts]
 laya-mlx-demo = "laya_mlx_demo:main"
+vlx-decide-demo = "vlx_decide_demo:main"
 
 [build-system]
-requires = ["uv_build>=0.12.18,<0.13.0"]
+requires = ["uv_build>=0.12.18,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["laya_mlx_demo", "vlx_decide_demo"]
