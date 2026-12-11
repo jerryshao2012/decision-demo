@@ -205,9 +205,9 @@ Tested locally on Apple M3 Max, 40-core GPU, 128 GB unified memory, macOS 27.2, 
 | Jev 1.14 | 64.8 |
 | GPT-6 Luna Decisions | 47.4 |
 
-> *Note: Self-reported from the official VLX-Decide model card on 4,400 image/video decision tasks; compares MADI₆ only and does not represent all text-only tasks or deployment environments.*
+> *Note: Self-reported from the official [VLX-Decide-1.0-2B model card](https://huggingface.co/omlab/VLX-Decide-1.0-2B) on 4,400 image/video decision tasks; compares MADI₆ only and does not represent all text-only tasks or deployment environments.*
 
-![MADI6 Official Benchmark](assets/madi6-benchmark.jpg)
+![MADI6 Official Benchmark](assets/madi6-benchmark.png)
 
 ### `TypeSafe Jev`
 
