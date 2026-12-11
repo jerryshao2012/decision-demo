@@ -187,6 +187,28 @@ Tested locally on Apple M3 Max, 40-core GPU, 128 GB unified memory, macOS 27.2, 
 - Official benchmarks report **97 ms** median latency on NVIDIA CUDA GPUs with fused `causal_conv1d` and `flash-linear-attention` kernels ([arXiv:2612.11416](https://arxiv.org/abs/2612.11416)).
 - On macOS, `vlx_decide_demo` runs via PyTorch MPS (or CPU fallback) using reference PyTorch implementations (~1.3–4.1 s per call on M1 Max).
 
+#### Official MADI₆ Benchmark (Self-Reported)
+
+**MADI (Multimodal Agent Decision Index)** is a held-out benchmark of **4,400 image and video decision scenarios** introduced by OmAI Lab to evaluate grounded, single-pass decision models. **MADI₆** aggregates performance (out of 100) across six grounded capabilities:
+
+1. Perception and counting
+2. Referential grounding
+3. Spatial understanding
+4. Temporal understanding
+5. Action and state understanding
+6. Motion and trajectory selection
+
+| Model | MADI₆ Score (/ 100) |
+| --- | --- |
+| **VLX-Decide-1.0-2B** | **80.4** |
+| Gemini 3.8 Flash | 70.4 |
+| Jev 1.14 | 64.8 |
+| GPT-6 Luna Decisions | 47.4 |
+
+> *Note: Self-reported from the official VLX-Decide model card on 4,400 image/video decision tasks; compares MADI₆ only and does not represent all text-only tasks or deployment environments.*
+
+![MADI6 Official Benchmark](assets/madi6-benchmark.jpg)
+
 ### `TypeSafe Jev`
 
 - Measured end-to-end HTTPS latency from macOS: **107–209 ms** per `system_one` call (including network RTT), with zero local compute or memory overhead.
