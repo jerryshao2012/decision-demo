@@ -35,6 +35,16 @@ Ported from Jev demo scenarios for local MLX execution:
 - **Policy signals extraction**: `uv run python src/laya_mlx_demo/policy_stage.py`
 - **End-to-end policy ticket routing**: `uv run python src/laya_mlx_demo/ticket_workflow.py`
 
+## VLX-Decide Demos (`omlab/VLX-Decide-1.0-2B`)
+
+This repository also includes matching demos for **[omlab/VLX-Decide-1.0-2B](https://huggingface.co/omlab/VLX-Decide-1.0-2B)** under `src/vlx_decide_demo/`. Because no native MLX port exists yet for VLX-Decide's Qwen3.5 + Gated DeltaNet + Mixture of Readouts architecture, these demos run via PyTorch on **Apple Silicon MPS** by default with automatic fallback to **CPU** (override with `VLX_DEVICE=cpu`).
+
+- **Quick start**: `uv run vlx-decide-demo`
+- **Minimal boolean check**: `uv run python src/vlx_decide_demo/smallest_success.py`
+- **Parallel multi-question evaluation**: `uv run python src/vlx_decide_demo/parallel_questions.py`
+- **Policy signals extraction**: `uv run python src/vlx_decide_demo/policy_stage.py`
+- **End-to-end policy ticket routing**: `uv run python src/vlx_decide_demo/ticket_workflow.py`
+
 ### Python Example
 
 ```python
