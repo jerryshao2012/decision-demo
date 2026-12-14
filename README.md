@@ -13,6 +13,8 @@ Demo project comparing three typed decision backends on the exact same scenarios
 
 Features a 6-slide (< 3 minute) overview with keyboard navigation (`←` / `→` / `Space`, `N` speaker notes, `F` fullscreen) and **[MediaPipe](https://github.com/google-ai-edge/mediapipe)** webcam hand-gesture controls (`👍` Next slide, `👎` Previous slide).
 
+> **What is Google MediaPipe?** [MediaPipe](https://github.com/google-ai-edge/mediapipe) is Google's open-source on-device ML framework for real-time vision, audio, and text tasks. Here, the presentation loads MediaPipe's WebAssembly `GestureRecognizer` directly in the browser to detect hand gestures locally from your webcam—no video frames ever leave your device.
+
 To preview locally with camera access enabled:
 
 ```bash
